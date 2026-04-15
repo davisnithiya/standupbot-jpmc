@@ -1,0 +1,177 @@
+import React, { useState } from 'react';
+import { submitStandupUpdate } from '../services/api';
+
+const ROLES = ['Engineer', 'Senior Engineer', 'Tech Lead', 'Scrum Master', 'Product Owner', 'QA Engineer'];
+
+const EMPTY_FORM = {
+  memberName: '',
+  role: 'Engineer',
+  completedYesterday: '',
+  doingToday: '',
+  blockers: 'None',
+};
+
+function StandupForm({ sprintContext, progress, onUpdateSubmitted, onReadyForBriefing }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [submitted, setSubmitted] = useState([]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError(null);
+
+    const payload = { ...form, sprintId: sprintContext.sprintId };
+    setLoading(true);
+    try {
+      const result = await submitStandupUpdate(payload);
+      const updatedSubmitted = [...submitted, form.memberName];
+      setSubmitted(updatedSubmitted);
+      onUpdateSubmitted(updatedSubmitted, {
+        received: result.updatesReceived,
+        expected: result.updatesExpected,
+      });
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      setError(err.message || 'Failed to submit update.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const progressPct = Math.round((progress.received / progress.expected) * 100);
+  const allIn = progress.received >= progress.expected;
+
+  return (
+    <div className="two-col">
+      {/* Left: submission form */}
+      <div className="card">
+        <div className="card-header">
+          <h2>Submit Standup Update</h2>
+          <p className="muted">{sprintContext.sprintId} · Day {sprintContext.dayNumber}</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="form-grid">
+          <div className="form-row">
+            <div className="form-group">
+              <label>Your Name *</label>
+              <input
+                name="memberName"
+                value={form.memberName}
+                onChange={handleChange}
+                placeholder="e.g. Alice Chen"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Role *</label>
+              <select name="role" value={form.role} onChange={handleChange}>
+                {ROLES.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label>What did you complete yesterday? *</label>
+            <textarea
+              name="completedYesterday"
+              value={form.completedYesterday}
+              onChange={handleChange}
+              rows={3}
+              placeholder="e.g. Finished unit tests for PaymentService, reviewed PR #234"
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>What are you working on today? *</label>
+            <textarea
+              name="doingToday"
+              value={form.doingToday}
+              onChange={handleChange}
+              rows={3}
+              placeholder="e.g. Integrate OAuth2 token refresh flow, pair with Bob on DB migration"
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Blockers (type "None" if none) *</label>
+            <textarea
+              name="blockers"
+              value={form.blockers}
+              onChange={handleChange}
+              rows={2}
+              placeholder="e.g. Waiting on infra team to provision staging environment"
+              required
+            />
+          </div>
+
+          {error && <div className="alert alert-error">{error}</div>}
+
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? 'Submitting…' : 'Submit Update'}
+          </button>
+        </form>
+      </div>
+
+      {/* Right: progress tracker */}
+      <div className="card card-side">
+        <div className="card-header">
+          <h2>Update Progress</h2>
+          <p className="muted">{progress.received} of {progress.expected} members submitted</p>
+        </div>
+
+        <div className="progress-bar-wrapper">
+          <div className="progress-bar" style={{ width: `${progressPct}%` }} />
+        </div>
+        <p className="progress-label">{progressPct}% complete</p>
+
+        {submitted.length > 0 && (
+          <div className="submitted-list">
+            <h4>Submitted</h4>
+            <ul>
+              {submitted.map((name) => (
+                <li key={name} className="submitted-item">
+                  <span className="check">✓</span> {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {allIn ? (
+          <div>
+            <div className="alert alert-success">
+              All updates received — briefing is being generated by AI…
+            </div>
+            <button className="btn btn-primary mt-8" onClick={onReadyForBriefing}>
+              View Scrum Master Briefing →
+            </button>
+          </div>
+        ) : (
+          <p className="muted mt-8">
+            Briefing will auto-generate once all {progress.expected} updates are submitted.
+          </p>
+        )}
+
+        {progress.received > 0 && (
+          <button
+            className="btn btn-secondary mt-8"
+            onClick={onReadyForBriefing}
+            style={{ marginTop: '8px' }}
+          >
+            Generate Briefing Now ({progress.received}/{progress.expected} updates)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default StandupForm;
