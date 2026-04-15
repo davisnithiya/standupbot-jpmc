@@ -1,0 +1,18 @@
+# Environment variables (sensitive)
+.env
+
+# Java build artifacts
+standupbot-backend/target/
+
+# Node modules
+standupbot-frontend/node_modules/
+standupbot-frontend/build/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

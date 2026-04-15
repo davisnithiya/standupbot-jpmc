@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: standupbot-backend
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: standupbot-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+# Groq API
+groq:
+  api:
+    key: ${GROQ_API_KEY:your-groq-api-key-here}
+    model: ${GROQ_MODEL:llama-3.3-70b-versatile}
+    max-tokens: ${GROQ_MAX_TOKENS:1500}
+
+# StandupBot configuration
+standup:
+  team-size: ${STANDUP_TEAM_SIZE:5}
+
+logging:
+  level:
+    com.jpmc.standupbot: DEBUG
+    org.springframework.kafka: INFO
